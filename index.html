@@ -12,7 +12,8 @@ canvas{position:fixed;inset:0;width:100%;height:100%}
 #tx{position:absolute;left:0;right:0;top:calc(env(safe-area-inset-top,0px) + 22px);text-align:center;padding:0 24px;transition:opacity .8s;text-shadow:0 0 12px #000}
 #tx h1{white-space:pre-line;font-size:clamp(20px,4.2vw,34px);font-weight:400;margin:0 auto;max-width:760px;line-height:1.25}
 #tx p{margin:10px 0 0;color:var(--mut);font:clamp(13px,2.4vw,17px) system-ui,sans-serif;letter-spacing:.04em}
-#ft{position:absolute;left:20px;right:20px;bottom:calc(env(safe-area-inset-bottom,0px) + 92px);max-width:640px;color:var(--mut);font:clamp(12px,2.3vw,16px)/1.4 system-ui,sans-serif;text-shadow:0 0 8px #000;transition:opacity .8s}
+#ft{position:absolute;left:20px;right:20px;bottom:calc(env(safe-area-inset-bottom,0px) + 92px);max-width:760px;width:fit-content;color:#e6f2ff;background:rgba(0,0,12,.4);padding:8px 12px;border-radius:10px;font:clamp(15px,2.9vw,21px)/1.4 system-ui,sans-serif;text-shadow:0 0 8px #000;transition:opacity .8s}
+#ft:empty{display:none}
 #dp{position:absolute;left:20px;bottom:calc(env(safe-area-inset-bottom,0px) + 14px);font:300 clamp(34px,8vw,64px) system-ui,sans-serif;letter-spacing:.02em;color:var(--fg);opacity:.85}
 #dp small{font-size:.35em;color:var(--mut);margin-left:6px}
 #ov{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:rgba(0,1,5,.8);text-align:center;padding:24px}
@@ -25,7 +26,7 @@ button.g{background:transparent;color:var(--mut);border:1px solid var(--mut)}
 <canvas id="c"></canvas>
 <div id="bk" style="position:absolute;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity 2.5s"></div>
 <div id="tx"><h1 id="h"></h1><p id="s"></p></div>
-<div id="ft"></div>
+<div id="ft" aria-live="polite"></div>
 <div id="dp">0<small>m</small></div>
 <div id="ov">
 <h2>Fosa de Atacama</h2>
@@ -44,15 +45,15 @@ const NOTES=[261.6,293.7,329.6,392,440,523.3,587.3,659.3,784];
 const STOPS=[[0,[70,175,235]],[150,[12,75,145]],[800,[3,22,52]],[3000,[1,7,18]],[8000,[0,1,6]]];
 const PH=[
 [0,"Frente a las costas de Chile, el mar parece un techo.",""],
-[6,"Vas a bajar más de 8.000 metros.","Mueve la luz con el dedo o el mouse."],
-[16,"Aquí ya no llega el sol.","Toca para lanzar un destello."],
-[26,"Lo que vive aquí habla con luz.","Toca cerca de ellos y escucha."],
-[40,"Presión enorme. Oscuridad permanente. Casi nada de comida.","Y aun así, hay vida."],
-[50,"Es la Fosa de Atacama. Expediciones científicas chilenas apenas empiezan a explorarla.",""],
+[5,"Vas a bajar más de 8.000 metros.","Mueve la luz con el dedo o el mouse."],
+[14,"Aquí ya no llega el sol.","Toca para lanzar un destello."],
+[24,"Lo que vive aquí habla con luz.","Toca cerca de ellos y escucha."],
+[36,"Presión enorme. Oscuridad permanente. Casi nada de comida.","Y aun así, hay vida."],
+[46,"Es la Fosa de Atacama. Expediciones científicas chilenas apenas empiezan a explorarla.",""],
 [54,"Chile Re-Descubre\nFosa de Atacama","Todo esto estaba ahí, esperando una luz."]
 ];
 let t,run=false,au,mg,df,last=0,ph=-1,cr,rings,snow,rid=0,acc=0,dep=0,ch=false,auto=false,aT=[];const P={x:0,y:0};
-const FT=["","La Fosa de Atacama se extiende unos 5.900 km frente a Chile y Perú.","Bajo los 1.000 metros ya no llega la luz del sol.","En enero de 2022, los oceanógrafos chilenos Osvaldo Ulloa y Rubén Escribano fueron los primeros humanos en bajar a la fosa. Ulloa tardó tres horas y media en llegar a su punto más profundo.","Encontraron pepinos de mar, anfípodos, gusanos, peces translúcidos y colonias de bacterias: más vida de la esperada.","Quedan especies y misterios por descubrir. La exploración de esta fosa recién comienza.","Basado en “Hecho en Chile. 50 ideas, descubrimientos e innovaciones”, de Macarena Rojas Ábalos y Natalia Salazar Muñoz. Datos: expediciones Atacamex (2018) y Atacama Hadal (2022), Instituto Milenio de Oceanografía."];
+const FT=["","La Fosa de Atacama se extiende unos 5.900 km frente a Chile y Perú. Su fondo supera los 8.000 metros.","Bajo los 1.000 metros ya no llega la luz del sol: es oscuridad permanente.","En 2018, la expedición Atacamex tomó fotos y videos del fondo con un vehículo sin tripulantes. En enero de 2022, los oceanógrafos chilenos Osvaldo Ulloa y Rubén Escribano fueron los primeros humanos en bajar.","Encontraron pepinos de mar, anfípodos, gusanos, peces translúcidos y colonias de bacterias: más vida de la esperada.","Quedan especies y misterios por descubrir. La exploración de esta fosa recién comienza.","Basado en “Hecho en Chile. 50 ideas, descubrimientos e innovaciones”, de Macarena Rojas Ábalos y Natalia Salazar Muñoz. Datos: expediciones Atacamex (2018) y Atacama Hadal (2022), Instituto Milenio de Oceanografía."];
 function reset(){t=0;cr=[];rings=[];ph=-1;acc=0;dep=0;ch=false;aT=[18,21,24,27,30,33,36,39,42,44,46];
 snow=[...Array(110)].map(()=>({x:rnd()*W,y:rnd()*H,r:rnd()*1.6+.4,vx:(rnd()-.5)*8}));
 P.x=W/2;P.y=H*.5;for(let i=0;i<4;i++)spawn(rnd()*H)}

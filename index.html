@@ -23,6 +23,7 @@ button.g{background:transparent;color:var(--mut);border:1px solid var(--mut)}
 .h{display:none!important}
 </style></head><body>
 <canvas id="c"></canvas>
+<div id="bk" style="position:absolute;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity 2.5s"></div>
 <div id="tx"><h1 id="h"></h1><p id="s"></p></div>
 <div id="ft"></div>
 <div id="dp">0<small>m</small></div>
@@ -48,7 +49,7 @@ const PH=[
 [26,"Lo que vive aquí habla con luz.","Toca cerca de ellos y escucha."],
 [40,"Presión enorme. Oscuridad permanente. Casi nada de comida.","Y aun así, hay vida."],
 [50,"Es la Fosa de Atacama. Expediciones científicas chilenas apenas empiezan a explorarla.",""],
-[57,"Chile Re-Descubre\nFosa de Atacama","Todo esto estaba ahí, esperando una luz."]
+[54,"Chile Re-Descubre\nFosa de Atacama","Todo esto estaba ahí, esperando una luz."]
 ];
 let t,run=false,au,mg,df,last=0,ph=-1,cr,rings,snow,rid=0,acc=0,dep=0,ch=false,auto=false,aT=[];const P={x:0,y:0};
 const FT=["","La Fosa de Atacama se extiende unos 5.900 km frente a Chile y Perú.","Bajo los 1.000 metros ya no llega la luz del sol.","En enero de 2022, los oceanógrafos chilenos Osvaldo Ulloa y Rubén Escribano fueron los primeros humanos en bajar a la fosa. Ulloa tardó tres horas y media en llegar a su punto más profundo.","Encontraron pepinos de mar, anfípodos, gusanos, peces translúcidos y colonias de bacterias: más vida de la esperada.","Quedan especies y misterios por descubrir. La exploración de esta fosa recién comienza.","Basado en “Hecho en Chile. 50 ideas, descubrimientos e innovaciones”, de Macarena Rojas Ábalos y Natalia Salazar Muñoz. Datos: expediciones Atacamex (2018) y Atacama Hadal (2022), Instituto Milenio de Oceanografía."];
@@ -64,17 +65,18 @@ const d=au.createDelay(1);d.delayTime.value=.44;const fb=au.createGain();fb.gain
 mg.connect(d);d.connect(lp);lp.connect(fb);fb.connect(d);lp.connect(cp);
 df=au.createBiquadFilter();df.type="lowpass";df.frequency.value=900;const g=au.createGain();g.gain.value=0;g.gain.linearRampToValueAtTime(.14,au.currentTime+4);
 [65.41,98,130.81].forEach((f,k)=>{const o=au.createOscillator();o.type=k?"sine":"triangle";o.frequency.value=f;o.detune.value=k*6;o.connect(df);o.start()});
-df.connect(g);g.connect(cp)}
-let nq={};function note(f,v){if(!au||!isFinite(f))return;const G=.22,kk=Math.ceil(au.currentTime/G);nq[kk]=(nq[kk]||0)+1;delete nq[kk-30];if(nq[kk]>1)return;const n=kk*G,o=au.createOscillator(),o2=au.createOscillator(),g=au.createGain();
+df.connect(g);g.connect(cp);dg=g}
+let en=false,dg;let nq={};function note(f,v){if(!au||!isFinite(f))return;const G=.22,kk=Math.ceil(au.currentTime/G);nq[kk]=(nq[kk]||0)+1;delete nq[kk-30];if(nq[kk]>1)return;const n=kk*G,o=au.createOscillator(),o2=au.createOscillator(),g=au.createGain();
 o.frequency.value=f;o2.frequency.value=f*2;g.gain.setValueAtTime(0,n);g.gain.linearRampToValueAtTime(v,n+.035);g.gain.exponentialRampToValueAtTime(.0001,n+1.8);
 const q=au.createGain();q.gain.setValueAtTime(.16,n);q.gain.exponentialRampToValueAtTime(.001,n+.5);o.connect(g);o2.connect(q);q.connect(g);g.connect(mg);o.start(n);o2.start(n);o.stop(n+1.9);o2.stop(n+1.9)}
 function trig(c,amp,gen,ix){if(c.cool>0)return;if(ix===undefined)ix=Math.max(0,Math.min(NOTES.length-1,Math.floor(c.x/W*NOTES.length)));c.p=amp;c.cool=1;note(NOTES[ix],.13*amp);
 if(gen<4)cr.forEach(o=>{if(o!==c&&o.cool<=0&&o.dl<=0&&Math.hypot(o.x-c.x,o.y-c.y)<150){o.dl=.1+rnd()*.15;o.g=gen+1;o.a=amp*.88;o.ix=Math.max(0,Math.min(NOTES.length-1,ix+[1,2,-1,1,2][Math.floor(rnd()*5)]))}})}
 addEventListener("pointermove",e=>{P.x=e.clientX;P.y=e.clientY});
-let lr=-9;addEventListener("pointerdown",e=>{if(!run||rings.length>3||(t>=lr&&t-lr<.4))return;lr=t;P.x=e.clientX;P.y=e.clientY;rings.push({x:P.x,y:P.y,r:0,id:++rid});});
+let lr=-9;addEventListener("pointerdown",e=>{if(!run||en||rings.length>3||(t>=lr&&t-lr<.4))return;lr=t;P.x=e.clientX;P.y=e.clientY;rings.push({x:P.x,y:P.y,r:0,id:++rid});});
 function bgc(d){let i=0;while(i<STOPS.length-2&&d>STOPS[i+1][0])i++;const a=STOPS[i],b=STOPS[i+1],u=Math.min(1,Math.max(0,(d-a[0])/(b[0]-a[0])));return a[1].map((v,k)=>Math.round(v+(b[1][k]-v)*u))}
 function step(dt){
 if(run)t+=dt;const u=Math.min(1,t/60),d=8000*u*u*(3-2*u);dep=d;
+if(run&&!en&&t>=60){en=true;document.getElementById("bk").style.opacity=1;if(au){const n=au.currentTime;mg.gain.setValueAtTime(mg.gain.value,n);mg.gain.linearRampToValueAtTime(0,n+2.5);dg.gain.setValueAtTime(dg.gain.value,n);dg.gain.linearRampToValueAtTime(0,n+2.5)}}
 if(auto&&run){P.x=W*(.5+.3*Math.sin(t*.7));P.y=H*(.45+.2*Math.sin(t*.43+1));while(aT.length&&t>=aT[0]){aT.shift();rings.push({x:P.x,y:P.y,r:0,id:++rid});}}
 if(run&&t>=48&&!ch){ch=true;for(let i=0;i<8;i++)spawn(rnd()*H);rings.push({x:W/2,y:H,r:0,id:++rid});cr.forEach(c=>{c.dl=.2+Math.hypot(c.x-W/2,c.y-H)/700;c.g=2;c.a=1})}
 acc+=dt*(.5+u*2.2);while(acc>1){acc-=1;if(t>3)spawn()}
@@ -112,6 +114,6 @@ function go(sn){document.getElementById("ov").classList.add("h");if(sn)audio();r
 document.getElementById("b1").onclick=()=>go(true);
 document.getElementById("b2").onclick=()=>go(false);
 function vid(){audio();auto=true;document.getElementById("ov").classList.add("h");let n=3;h.textContent=n;const iv=setInterval(()=>{n--;if(n>0)h.textContent=n;else{clearInterval(iv);h.textContent="";run=true}},1000)}
-rp.onclick=()=>reset();
+rp.onclick=()=>{reset();en=false;document.getElementById("bk").style.opacity=0;if(au){const n=au.currentTime;mg.gain.cancelScheduledValues(n);mg.gain.setValueAtTime(.8,n);dg.gain.cancelScheduledValues(n);dg.gain.setValueAtTime(.14,n)}};
 requestAnimationFrame(loop);
 </script></body></html>

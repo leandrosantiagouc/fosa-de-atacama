@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8">
+<title>Fosa de Atacama: bajar 8.000 metros en 60 segundos</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#000105;--fg:#eaf6ff;--mut:#9db7d6;--ac:#7df9ff;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#000105}}
+:root[data-theme="dark"]{--bg:#000105}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+html,body{height:100%;margin:0;background:var(--bg);color:var(--fg);font-family:Georgia,"Times New Roman",serif;overflow:hidden;touch-action:none;user-select:none}
+canvas{position:fixed;inset:0;width:100%;height:100%}
+#tx{position:absolute;left:0;right:0;top:calc(env(safe-area-inset-top,0px) + 22px);text-align:center;padding:0 24px;transition:opacity .8s;text-shadow:0 0 12px #000}
+#tx h1{white-space:pre-line;font-size:clamp(20px,4.2vw,34px);font-weight:400;margin:0 auto;max-width:760px;line-height:1.25}
+#tx p{margin:10px 0 0;color:var(--mut);font:clamp(13px,2.4vw,17px) system-ui,sans-serif;letter-spacing:.04em}
+#ft{position:absolute;left:20px;right:20px;bottom:calc(env(safe-area-inset-bottom,0px) + 92px);max-width:640px;color:var(--mut);font:clamp(12px,2.3vw,16px)/1.4 system-ui,sans-serif;text-shadow:0 0 8px #000;transition:opacity .8s}
+#dp{position:absolute;left:20px;bottom:calc(env(safe-area-inset-bottom,0px) + 14px);font:300 clamp(34px,8vw,64px) system-ui,sans-serif;letter-spacing:.02em;color:var(--fg);opacity:.85}
+#dp small{font-size:.35em;color:var(--mut);margin-left:6px}
+#ov{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:rgba(0,1,5,.8);text-align:center;padding:24px}
+#ov h2{font-weight:400;font-size:clamp(26px,6vw,48px);margin:0}
+#ov small{color:var(--mut);font-family:system-ui,sans-serif}
+button{font:600 15px system-ui,sans-serif;color:#021018;background:var(--ac);border:0;border-radius:999px;padding:12px 26px;cursor:pointer}
+button.g{background:transparent;color:var(--mut);border:1px solid var(--mut)}
+.h{display:none!important}
+</style></head><body>
+<canvas id="c"></canvas>
+<div id="tx"><h1 id="h"></h1><p id="s"></p></div>
+<div id="ft"></div>
+<div id="dp">0<small>m</small></div>
+<div id="ov">
+<h2>Fosa de Atacama</h2>
+<small>Chile Re-Descubre<br>Una bajada de 1 minuto</small>
+<button id="b1">Bajar con sonido</button>
+<button id="b2" class="g">Sin sonido</button>
+<small>Mejor con audífonos. Tu dedo es la única luz.</small>
+</div>
+<button id="rp" class="h" style="position:absolute;bottom:calc(env(safe-area-inset-bottom,0px) + 20px);right:20px">Bajar otra vez</button>
+<script>
+const cv=document.getElementById("c"),ctx=cv.getContext("2d"),rnd=Math.random;
+let W,H;
+function rs(){const d=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;cv.width=W*d;cv.height=H*d;ctx.setTransform(d,0,0,d,0,0)}
+addEventListener("resize",rs);rs();
+const NOTES=[261.6,293.7,329.6,392,440,523.3,587.3,659.3,784];
+const STOPS=[[0,[70,175,235]],[150,[12,75,145]],[800,[3,22,52]],[3000,[1,7,18]],[8000,[0,1,6]]];
+const PH=[
+[0,"Frente a las costas de Chile, el mar parece un techo.",""],
+[6,"Vas a bajar más de 8.000 metros.","Mueve la luz con el dedo o el mouse."],
+[16,"Aquí ya no llega el sol.","Toca para lanzar un destello."],
+[26,"Lo que vive aquí habla con luz.","Toca cerca de ellos y escucha."],
+[40,"Presión enorme. Oscuridad permanente. Casi nada de comida.","Y aun así, hay vida."],
+[50,"Es la Fosa de Atacama. Expediciones científicas chilenas apenas empiezan a explorarla.",""],
+[57,"Chile Re-Descubre\nFosa de Atacama","Todo esto estaba ahí, esperando una luz."]
+];
+let t,run=false,au,mg,df,last=0,ph=-1,cr,rings,snow,rid=0,acc=0,dep=0,ch=false,auto=false,aT=[];const P={x:0,y:0};
+const FT=["","La Fosa de Atacama se extiende unos 5.900 km frente a Chile y Perú.","Bajo los 1.000 metros ya no llega la luz del sol.","En enero de 2022, los oceanógrafos chilenos Osvaldo Ulloa y Rubén Escribano fueron los primeros humanos en bajar a la fosa. Ulloa tardó tres horas y media en llegar a su punto más profundo.","Encontraron pepinos de mar, anfípodos, gusanos, peces translúcidos y colonias de bacterias: más vida de la esperada.","Quedan especies y misterios por descubrir. La exploración de esta fosa recién comienza.","Basado en “Hecho en Chile. 50 ideas, descubrimientos e innovaciones”, de Macarena Rojas Ábalos y Natalia Salazar Muñoz. Datos: expediciones Atacamex (2018) y Atacama Hadal (2022), Instituto Milenio de Oceanografía."];
+function reset(){t=0;cr=[];rings=[];ph=-1;acc=0;dep=0;ch=false;aT=[18,21,24,27,30,33,36,39,42,44,46];
+snow=[...Array(110)].map(()=>({x:rnd()*W,y:rnd()*H,r:rnd()*1.6+.4,vx:(rnd()-.5)*8}));
+P.x=W/2;P.y=H*.5;for(let i=0;i<4;i++)spawn(rnd()*H)}
+function spawn(y){if(y===undefined&&cr.length>22)return;const k=rnd(),ty=dep<3500?(k<.6?0:1):dep<5500?(k<.4?0:k<.8?1:2):(k<.3?3:k<.6?4:k<.9?1:2);
+cr.push({x:rnd()*W,y:y===undefined?H+70:y,ty,r:[14+rnd()*14,5+rnd()*6,18+rnd()*10,18+rnd()*10,7+rnd()*4][ty],nm:["","bacterias","pez translúcido","pepino de mar","anfípodo"][ty],hue:150+rnd()*170,p:0,cool:0,dl:-1,g:0,a:0,rh:0,n:NOTES[Math.floor(rnd()*NOTES.length)],ph:rnd()*6.28,vx:(rnd()-.5)*14})}
+reset();
+function audio(){au=new(window.AudioContext||window.webkitAudioContext)();
+const cp=au.createDynamicsCompressor();cp.threshold.value=-20;cp.ratio.value=10;cp.connect(au.destination);mg=au.createGain();mg.gain.value=.8;mg.connect(cp);
+const d=au.createDelay(1);d.delayTime.value=.44;const fb=au.createGain();fb.gain.value=.28;const lp=au.createBiquadFilter();lp.frequency.value=1200;
+mg.connect(d);d.connect(lp);lp.connect(fb);fb.connect(d);lp.connect(cp);
+df=au.createBiquadFilter();df.type="lowpass";df.frequency.value=900;const g=au.createGain();g.gain.value=0;g.gain.linearRampToValueAtTime(.14,au.currentTime+4);
+[65.41,98,130.81].forEach((f,k)=>{const o=au.createOscillator();o.type=k?"sine":"triangle";o.frequency.value=f;o.detune.value=k*6;o.connect(df);o.start()});
+df.connect(g);g.connect(cp)}
+let nq={};function note(f,v){if(!au)return;const G=.22,kk=Math.ceil(au.currentTime/G);nq[kk]=(nq[kk]||0)+1;delete nq[kk-30];if(nq[kk]>1)return;const n=kk*G,o=au.createOscillator(),o2=au.createOscillator(),g=au.createGain();
+o.frequency.value=f;o2.frequency.value=f*2;g.gain.setValueAtTime(0,n);g.gain.linearRampToValueAtTime(v,n+.035);g.gain.exponentialRampToValueAtTime(.0001,n+1.8);
+const q=au.createGain();q.gain.setValueAtTime(.16,n);q.gain.exponentialRampToValueAtTime(.001,n+.5);o.connect(g);o2.connect(q);q.connect(g);g.connect(mg);o.start(n);o2.start(n);o.stop(n+1.9);o2.stop(n+1.9)}
+function trig(c,amp,gen,ix){if(c.cool>0)return;if(ix===undefined)ix=Math.min(NOTES.length-1,Math.floor(c.x/W*NOTES.length));c.p=amp;c.cool=1;note(NOTES[ix],.13*amp);
+if(gen<4)cr.forEach(o=>{if(o!==c&&o.cool<=0&&o.dl<=0&&Math.hypot(o.x-c.x,o.y-c.y)<150){o.dl=.1+rnd()*.15;o.g=gen+1;o.a=amp*.88;o.ix=Math.max(0,Math.min(NOTES.length-1,ix+[1,2,-1,1,2][Math.floor(rnd()*5)]))}})}
+addEventListener("pointermove",e=>{P.x=e.clientX;P.y=e.clientY});
+let lr=-9;addEventListener("pointerdown",e=>{if(!run||rings.length>3||(t>=lr&&t-lr<.4))return;lr=t;P.x=e.clientX;P.y=e.clientY;rings.push({x:P.x,y:P.y,r:0,id:++rid});});
+function bgc(d){let i=0;while(i<STOPS.length-2&&d>STOPS[i+1][0])i++;const a=STOPS[i],b=STOPS[i+1],u=Math.min(1,Math.max(0,(d-a[0])/(b[0]-a[0])));return a[1].map((v,k)=>Math.round(v+(b[1][k]-v)*u))}
+function step(dt){
+if(run)t+=dt;const u=Math.min(1,t/60),d=8000*u*u*(3-2*u);dep=d;
+if(auto&&run){P.x=W*(.5+.3*Math.sin(t*.7));P.y=H*(.45+.2*Math.sin(t*.43+1));while(aT.length&&t>=aT[0]){aT.shift();rings.push({x:P.x,y:P.y,r:0,id:++rid});}}
+if(run&&t>=48&&!ch){ch=true;for(let i=0;i<8;i++)spawn(rnd()*H);rings.push({x:W/2,y:H,r:0,id:++rid});cr.forEach(c=>{c.dl=.2+Math.hypot(c.x-W/2,c.y-H)/700;c.g=2;c.a=1})}
+acc+=dt*(.5+u*2.2);while(acc>1){acc-=1;if(t>3)spawn()}
+snow.forEach(s=>{s.y-=70*dt;s.x+=s.vx*dt;if(s.y<0){s.y=H;s.x=rnd()*W}if(s.x<0)s.x=W;if(s.x>W)s.x=0});
+rings.forEach(r=>{r.r+=520*dt;cr.forEach(c=>{if(c.rh!==r.id&&Math.abs(Math.hypot(c.x-r.x,c.y-r.y)-r.r)<16){c.rh=r.id;trig(c,1,0)}})});
+rings=rings.filter(r=>r.r<Math.max(W,H)*1.2);
+cr.forEach(c=>{c.y-=(70+(c.ty==2?-40:0))*dt;c.x+=(c.vx+Math.sin(t+c.ph)*10)*dt;c.p=Math.max(0,c.p-dt*.7);c.cool-=dt;
+if(c.dl>0){c.dl-=dt;if(c.dl<=0){c.dl=-1;trig(c,c.a,c.g,c.ix)}}});
+cr=cr.filter(c=>c.y>-120);
+if(au){df.frequency.value=900-720*u}
+return d}
+function draw(d){
+const c0=bgc(d);ctx.fillStyle="rgb("+c0+")";ctx.fillRect(0,0,W,H);
+if(d<500){ctx.globalCompositeOperation="lighter";const a=(1-d/500)*.12;for(let i=0;i<5;i++){const x=W*(.1+i*.22);ctx.fillStyle="rgba(255,255,255,"+a+")";ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x+60,0);ctx.lineTo(x-120+Math.sin(t+i)*20,H);ctx.lineTo(x-220+Math.sin(t+i)*20,H);ctx.fill()}ctx.globalCompositeOperation="source-over"}
+ctx.fillStyle="#cfe8ff";snow.forEach(s=>{ctx.globalAlpha=.25+(d<800?.15:0);ctx.beginPath();ctx.arc(s.x,s.y,s.r,0,6.3);ctx.fill()});ctx.globalAlpha=1;
+ctx.globalCompositeOperation="lighter";
+cr.forEach(c=>{const dist=Math.hypot(c.x-P.x,c.y-P.y),lit=Math.max(0,1-dist/180)*.45,a=Math.min(1,.05+lit+c.p),col="hsla("+c.hue+",90%,66%,";
+if(c.nm&&c.p>.25){ctx.font="12px system-ui,sans-serif";ctx.fillStyle="rgba(225,245,255,"+Math.min(1,c.p)+")";ctx.fillText(c.nm,c.x+c.r*1.6+8,c.y-c.r)}ctx.save();ctx.translate(c.x,c.y);
+if(c.p>.03){const g=ctx.createRadialGradient(0,0,0,0,0,c.r*(2+c.p*4));g.addColorStop(0,col+c.p*.55+")");g.addColorStop(1,col+"0)");ctx.fillStyle=g;ctx.beginPath();ctx.arc(0,0,c.r*(2+c.p*4),0,6.3);ctx.fill()}
+ctx.fillStyle=col+a+")";ctx.strokeStyle=col+a+")";ctx.lineWidth=1.4;
+if(c.ty==0){const pl=1+.12*Math.sin(t*3+c.ph);ctx.beginPath();ctx.arc(0,0,c.r*pl,Math.PI,0);ctx.fill();
+for(let j=-2;j<=2;j++){ctx.beginPath();ctx.moveTo(j*c.r*.35,0);for(let k=1;k<=6;k++)ctx.lineTo(j*c.r*.35+Math.sin(t*2+k+j+c.ph)*c.r*.25*k/3,k*c.r*.5);ctx.stroke()}}
+else if(c.ty==1){ctx.beginPath();ctx.arc(0,0,c.r,0,6.3);ctx.fill()}else if(c.ty==3){ctx.beginPath();ctx.ellipse(0,0,c.r*1.6,c.r*.6,Math.sin(t+c.ph)*.2,0,6.3);ctx.fill();for(let j=0;j<5;j++){ctx.beginPath();ctx.arc(c.r*(1.1-j*.4),-c.r*.7,c.r*.14,0,6.3);ctx.fill()}for(let j=0;j<4;j++){ctx.beginPath();ctx.moveTo(-c.r*1.6,0);ctx.lineTo(-c.r*2.1,(j-1.5)*c.r*.25);ctx.stroke()}}else if(c.ty==4){ctx.lineWidth=c.r*.35;ctx.beginPath();ctx.arc(0,0,c.r,.3+Math.sin(t*4+c.ph)*.2,3.6);ctx.stroke();ctx.lineWidth=1.2;for(let j=0;j<4;j++){ctx.beginPath();ctx.moveTo(Math.cos(3.6)*c.r,Math.sin(3.6)*c.r);ctx.lineTo(Math.cos(3.6)*c.r-c.r*.5,Math.sin(3.6)*c.r+(j-1.5)*c.r*.3);ctx.stroke()}}
+else{ctx.beginPath();ctx.ellipse(0,0,c.r*1.5,c.r*.55,0,0,6.3);ctx.fill();const w=Math.sin(t*3+c.ph)*c.r*.3;ctx.beginPath();ctx.moveTo(c.r*1.3,0);ctx.lineTo(c.r*2.1,-c.r*.5+w);ctx.lineTo(c.r*2.1,c.r*.5+w);ctx.fill();ctx.fillStyle="rgba(255,255,255,"+Math.min(1,a+.2)+")";ctx.beginPath();ctx.arc(-c.r*.9,-c.r*.1,c.r*.1,0,6.3);ctx.fill()}
+ctx.restore()});
+rings.forEach(r=>{ctx.strokeStyle="rgba(180,240,255,"+Math.max(0,.5-r.r/1400)+")";ctx.lineWidth=2;ctx.beginPath();ctx.arc(r.x,r.y,r.r,0,6.3);ctx.stroke()});
+const lg=ctx.createRadialGradient(P.x,P.y,0,P.x,P.y,190);lg.addColorStop(0,"rgba(255,238,200,.4)");lg.addColorStop(1,"rgba(255,238,200,0)");ctx.fillStyle=lg;ctx.beginPath();ctx.arc(P.x,P.y,190,0,6.3);ctx.fill();
+ctx.globalCompositeOperation="source-over"}
+const ft=document.getElementById("ft"),h=document.getElementById("h"),s=document.getElementById("s"),tx=document.getElementById("tx"),dp=document.getElementById("dp"),rp=document.getElementById("rp");
+function hud(d){let k=0;PH.forEach((p,i)=>{if(t>=p[0])k=i});
+if(run&&k!==ph){ph=k;tx.style.opacity=0;ft.style.opacity=0;setTimeout(()=>{h.textContent=PH[k][1];s.textContent=auto?"":PH[k][2];ft.textContent=FT[k];tx.style.opacity=1;ft.style.opacity=1},600)}
+dp.innerHTML=Math.round(d).toLocaleString("es-CL")+"<small>m</small>";rp.classList.toggle("h",t<60)}
+function loop(ts){const dt=Math.min(.05,(ts-last)/1000||0);last=ts;const d=step(dt);draw(d);hud(d);requestAnimationFrame(loop)}
+function go(sn){document.getElementById("ov").classList.add("h");if(sn)audio();run=true}
+document.getElementById("b1").onclick=()=>go(true);
+document.getElementById("b2").onclick=()=>go(false);
+function vid(){audio();auto=true;document.getElementById("ov").classList.add("h");let n=3;h.textContent=n;const iv=setInterval(()=>{n--;if(n>0)h.textContent=n;else{clearInterval(iv);h.textContent="";run=true}},1000)}
+rp.onclick=()=>reset();
+requestAnimationFrame(loop);
+</script></body></html>

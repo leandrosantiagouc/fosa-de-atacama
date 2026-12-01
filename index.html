@@ -65,10 +65,10 @@ mg.connect(d);d.connect(lp);lp.connect(fb);fb.connect(d);lp.connect(cp);
 df=au.createBiquadFilter();df.type="lowpass";df.frequency.value=900;const g=au.createGain();g.gain.value=0;g.gain.linearRampToValueAtTime(.14,au.currentTime+4);
 [65.41,98,130.81].forEach((f,k)=>{const o=au.createOscillator();o.type=k?"sine":"triangle";o.frequency.value=f;o.detune.value=k*6;o.connect(df);o.start()});
 df.connect(g);g.connect(cp)}
-let nq={};function note(f,v){if(!au)return;const G=.22,kk=Math.ceil(au.currentTime/G);nq[kk]=(nq[kk]||0)+1;delete nq[kk-30];if(nq[kk]>1)return;const n=kk*G,o=au.createOscillator(),o2=au.createOscillator(),g=au.createGain();
+let nq={};function note(f,v){if(!au||!isFinite(f))return;const G=.22,kk=Math.ceil(au.currentTime/G);nq[kk]=(nq[kk]||0)+1;delete nq[kk-30];if(nq[kk]>1)return;const n=kk*G,o=au.createOscillator(),o2=au.createOscillator(),g=au.createGain();
 o.frequency.value=f;o2.frequency.value=f*2;g.gain.setValueAtTime(0,n);g.gain.linearRampToValueAtTime(v,n+.035);g.gain.exponentialRampToValueAtTime(.0001,n+1.8);
 const q=au.createGain();q.gain.setValueAtTime(.16,n);q.gain.exponentialRampToValueAtTime(.001,n+.5);o.connect(g);o2.connect(q);q.connect(g);g.connect(mg);o.start(n);o2.start(n);o.stop(n+1.9);o2.stop(n+1.9)}
-function trig(c,amp,gen,ix){if(c.cool>0)return;if(ix===undefined)ix=Math.min(NOTES.length-1,Math.floor(c.x/W*NOTES.length));c.p=amp;c.cool=1;note(NOTES[ix],.13*amp);
+function trig(c,amp,gen,ix){if(c.cool>0)return;if(ix===undefined)ix=Math.max(0,Math.min(NOTES.length-1,Math.floor(c.x/W*NOTES.length)));c.p=amp;c.cool=1;note(NOTES[ix],.13*amp);
 if(gen<4)cr.forEach(o=>{if(o!==c&&o.cool<=0&&o.dl<=0&&Math.hypot(o.x-c.x,o.y-c.y)<150){o.dl=.1+rnd()*.15;o.g=gen+1;o.a=amp*.88;o.ix=Math.max(0,Math.min(NOTES.length-1,ix+[1,2,-1,1,2][Math.floor(rnd()*5)]))}})}
 addEventListener("pointermove",e=>{P.x=e.clientX;P.y=e.clientY});
 let lr=-9;addEventListener("pointerdown",e=>{if(!run||rings.length>3||(t>=lr&&t-lr<.4))return;lr=t;P.x=e.clientX;P.y=e.clientY;rings.push({x:P.x,y:P.y,r:0,id:++rid});});
@@ -107,7 +107,7 @@ const ft=document.getElementById("ft"),h=document.getElementById("h"),s=document
 function hud(d){let k=0;PH.forEach((p,i)=>{if(t>=p[0])k=i});
 if(run&&k!==ph){ph=k;tx.style.opacity=0;ft.style.opacity=0;setTimeout(()=>{h.textContent=PH[k][1];s.textContent=auto?"":PH[k][2];ft.textContent=FT[k];tx.style.opacity=1;ft.style.opacity=1},600)}
 dp.innerHTML=Math.round(d).toLocaleString("es-CL")+"<small>m</small>";rp.classList.toggle("h",t<60)}
-function loop(ts){const dt=Math.min(.05,(ts-last)/1000||0);last=ts;const d=step(dt);draw(d);hud(d);requestAnimationFrame(loop)}
+function loop(ts){requestAnimationFrame(loop);try{const dt=Math.min(.05,(ts-last)/1000||0);last=ts;const d=step(dt);draw(d);hud(d)}catch(e){console.error(e)}}
 function go(sn){document.getElementById("ov").classList.add("h");if(sn)audio();run=true}
 document.getElementById("b1").onclick=()=>go(true);
 document.getElementById("b2").onclick=()=>go(false);
